@@ -7,13 +7,14 @@ import com.ctre.phoenix6.controls.DynamicMotionMagicVoltage;
 import com.ctre.phoenix6.controls.StrictFollower;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
-import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
+//import com.ctre.phoenix6.signals.FeedbackSensorSourceValue;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
+//import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.subsystems.Intake.IntakeConstants;
+//import frc.robot.subsystems.Intake.IntakeConstants;
 
 public class ElevatorSubsystem extends SubsystemBase{
 
@@ -21,6 +22,7 @@ public class ElevatorSubsystem extends SubsystemBase{
     //21-26 declare motors and things
 
     public enum ElevatorStates {
+        ZEROING,
         STORE,
         L1,
         L2,
@@ -31,6 +33,9 @@ public class ElevatorSubsystem extends SubsystemBase{
     }
     
     private static ElevatorSubsystem instance;
+    private double setpoint;
+
+    ElevatorStates currentState = ElevatorStates.STORE;
 
     private TalonFX leftMotor = new TalonFX(0, "null");
     private TalonFX rightMotor = new TalonFX(0, "null");
@@ -47,17 +52,16 @@ public class ElevatorSubsystem extends SubsystemBase{
     //config motors
     //set up enum
     private void configureMotors() {
-        motorConfig.MotorOutput.NeutralMode = null;
-        motorConfig.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+        //check this often and change with phoenix tuner accordingly
+        //risk of spinning in wrong direction
+        //make sure the left/right invert values are correct
         motorConfig.MotionMagic.MotionMagicAcceleration = logMMAccel.get();
         motorConfig.MotionMagic.MotionMagicCruiseVelocity = logMMVeloc.get();
 
+        motorConfig.MotorOutput.NeutralMode = NeutralModeValue.Brake; //temp for when default neutral mode is coast
+        motorConfig.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
         motorConfig.CurrentLimits.StatorCurrentLimitEnable = true;
-        motorConfig.CurrentLimits.StatorCurrentLimit = 40;
-        motorConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
-        motorConfig.CurrentLimits.SupplyCurrentLimit = 60;
-        motorConfig.CurrentLimits.SupplyCurrentLowerTime = 1;
-        motorConfig.CurrentLimits.SupplyCurrentLowerLimit = 20;
+        motorConfig.CurrentLimits.StatorCurrentLimit = 80;
 
         //Magic Motion
         var slot0Configs = motorConfig.Slot0;
@@ -71,29 +75,56 @@ public class ElevatorSubsystem extends SubsystemBase{
         slot0Configs.GravityType = GravityTypeValue.Elevator_Static;
 
         leftMotor.getConfigurator().apply(motorConfig);
-
-        //Configure intake motors
-        TalonFXConfiguration IntakeConfig = new TalonFXConfiguration();
-        IntakeConfig.MotorOutput.NeutralMode = NeutralModeValue.Coast;
-        IntakeConfig.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
-
-        IntakeConfig.CurrentLimits.StatorCurrentLimitEnable = false;
-        IntakeConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
-        IntakeConfig.CurrentLimits.SupplyCurrentLimit = 80; //60
-        IntakeConfig.CurrentLimits.SupplyCurrentLowerLimit = 40;
-        
-
-        
-        leftMotor.getConfigurator().apply(IntakeConfig);
-        rightMotor.getConfigurator().apply(IntakeConfig);
+        rightMotor.getConfigurator().apply(motorConfig);
 
         rightMotor.setControl(new StrictFollower(leftMotor.getDeviceID()));
         // motorWheelsFollower.stopMotor();
     }
 
+    public void applyState() {
+        switch (currentState) {
+            case DOWN:
+                //down
+                break;
+            case L1:
+                //set the setpoint, every time a setpoint is set the elevator changes?
+                //but how are we going to fit that with the constants?
+                //maybe set the setpoint to the stuff from the constants file
+                break;
+            case L2:
+                break;
+            case L3:
+                break;
+            case L4:
+                break;
+            case STORE:
+                break;
+            case UP:
+                break;
+            case ZEROING:
+                leftMotor.setControl(voltageRequest.withOutput(0.3));
+                break;
+            default:
+                break;
+            
+        }
+    }
+
+    public double getPosition() {
+        return leftMotor.getPosition().getValueAsDouble();
+    }
+
+    public double getSetpoint() {
+        return setpoint;
+    }
+
+    private void setSetpoint(double position) {
+        leftMotor.setControl(m_request.withPosition(ElevatorConstants.ElevatorPositions.L1_MOTOR_ROTATIONS));
+    }
+
     @Override
     public void periodic() {
-
+        //publish logs or something
     }
 
     //--------------------------------------------------//

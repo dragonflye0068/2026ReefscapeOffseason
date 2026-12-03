@@ -14,8 +14,15 @@ public class WindmillArmSubsystem extends SubsystemBase{
 
     }
 
+    //get the rotation restriction as a function of the elevator height
+    //get the position continuously from the elevatorsubsystem class
+    /*
+     * if (elevatorheight <= wheel clip threshold) X
+     * assume the entire windmill arm is the thickness of its widest point V
+    */
+
     private void configureMotors() {
-        
+
     }
 
     @Override

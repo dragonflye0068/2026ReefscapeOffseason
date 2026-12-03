@@ -5,6 +5,12 @@
 package frc.robot;
 
 import frc.robot.Constants.OperatorConstants;
+import frc.robot.generated.TunerConstants;
+import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
+
+import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+import com.ctre.phoenix6.swerve.SwerveRequest;
+
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -18,10 +24,19 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 public class RobotContainer {
   // The robot's subsystems and commands are defined here...
   //private final ExampleSubsystem m_exampleSubsystem = new ExampleSubsystem();
+  private final CommandSwerveDrivetrain m_Drivetrain = TunerConstants.createDrivetrain();
 
   // Replace with CommandPS4Controller or CommandJoystick if needed
-  private final CommandXboxController m_driverController =
-      new CommandXboxController(OperatorConstants.kDriverControllerPort);
+  private final CommandXboxController m_Operator = new CommandXboxController(OperatorConstants.kOperatorControllerPort);
+  private final CommandXboxController m_Driver = new CommandXboxController(OperatorConstants.kDriverControllerPort);
+
+  //beziers
+  private final BezierCurve driveBezier = new BezierCurve();
+  private final BezierCurve rotateBezier = new BezierCurve();
+
+  private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
+            .withDeadband(/*MaxSpeed*/ 3 * 0.1).withRotationalDeadband(/*MaxAngularRate*/ 3 * 0.1) // Add a 10% deadband
+            .withDriveRequestType(DriveRequestType.OpenLoopVoltage); 
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
@@ -39,6 +54,18 @@ public class RobotContainer {
    * joysticks}.
    */
   private void configureBindings() {
+
+    //create drivetrain - ask someone else how to do this
+    //there's way too many strings attached
+    m_Drivetrain.setDefaultCommand(
+            // Drivetrain will execute this command periodically
+            m_Drivetrain.applyRequest(() ->
+                drive.withVelocityX(-driveBezier.getOutput(m_Driver.getLeftY())  * 3/*MaxSpeed*/) // Drive forward with negative Y (forward)
+                    .withVelocityY(-driveBezier.getOutput(m_Driver.getLeftX()) * 3/*MaxSpeed*/) // Drive left with negative X (left)
+                    .withRotationalRate(-rotateBezier.getOutput(m_Driver.getRightX()) * 3/*MaxAngularRate*/) // Drive counterclockwise with negative X (left)
+            )
+        );
+        //unable to drive. pay attention to bezier curve because there's actually nothing in it.
   }
 
   /**
