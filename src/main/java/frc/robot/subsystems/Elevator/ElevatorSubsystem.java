@@ -15,6 +15,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 //import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 //import frc.robot.subsystems.Intake.IntakeConstants;
+import frc.robot.Constants;
 
 public class ElevatorSubsystem extends SubsystemBase{
 
@@ -37,8 +38,8 @@ public class ElevatorSubsystem extends SubsystemBase{
 
     ElevatorStates currentState = ElevatorStates.STORE;
 
-    private TalonFX leftMotor = new TalonFX(0, "null");
-    private TalonFX rightMotor = new TalonFX(0, "null");
+    private TalonFX leftMotor = new TalonFX(ElevatorConstants.ElevatorIDs.LEFT_MOTOR_ID, Constants.CAN_BUS_NAME);
+    private TalonFX rightMotor = new TalonFX(ElevatorConstants.ElevatorIDs.RIGHT_MOTOR_ID, Constants.CAN_BUS_NAME);
 
     private TalonFXConfiguration motorConfig = new TalonFXConfiguration();
 
@@ -49,8 +50,6 @@ public class ElevatorSubsystem extends SubsystemBase{
         configureMotors();
     }
 
-    //config motors
-    //set up enum
     private void configureMotors() {
         //check this often and change with phoenix tuner accordingly
         //risk of spinning in wrong direction

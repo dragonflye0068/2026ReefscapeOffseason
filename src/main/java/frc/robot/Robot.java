@@ -4,6 +4,11 @@
 
 package frc.robot;
 
+//import java.util.logging.Logger;
+import org.littletonrobotics.junction.Logger;
+
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
@@ -23,9 +28,16 @@ public class Robot extends TimedRobot {
    * initialization code.
    */
   public Robot() {
+
+    Logger.recordMetadata("reefscaep", "main");
+    Logger.addDataReceiver(new NT4Publisher());
+
     // Instantiate our RobotContainer.  This will perform all our button bindings, and put our
     // autonomous chooser on the dashboard.
     m_robotContainer = new RobotContainer();
+
+    Logger.start();
+
   }
 
   /**
