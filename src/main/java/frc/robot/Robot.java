@@ -9,7 +9,11 @@ import org.littletonrobotics.junction.Logger;
 
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 
+import edu.wpi.first.networktables.NetworkTable;
+import edu.wpi.first.networktables.NetworkTableInstance;
+import edu.wpi.first.util.sendable.SendableBuilder;
 import edu.wpi.first.wpilibj.TimedRobot;
+import edu.wpi.first.wpilibj.smartdashboard.SendableBuilderImpl;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 
@@ -22,6 +26,10 @@ public class Robot extends TimedRobot {
   private Command m_autonomousCommand;
 
   private final RobotContainer m_robotContainer;
+
+  //final NetworkTable networkTable;
+  NetworkTable networkTable;
+  SendableBuilder sendableBuilder = new SendableBuilderImpl();
 
   /**
    * This function is run when the robot is first started up and should be used for any
@@ -54,6 +62,11 @@ public class Robot extends TimedRobot {
     // and running subsystem periodic() methods.  This must be called from the robot's periodic
     // block in order for anything in the Command-based framework to work.
     CommandScheduler.getInstance().run();
+  }
+
+  @Override
+  public void robotInit() {
+    networkTable = NetworkTableInstance.getDefault().getTable("reefscaep");
   }
 
   /** This function is called once each time the robot enters Disabled mode. */

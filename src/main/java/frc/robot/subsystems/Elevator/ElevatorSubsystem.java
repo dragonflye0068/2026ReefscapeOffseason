@@ -12,6 +12,7 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 //import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 //import frc.robot.subsystems.Intake.IntakeConstants;
@@ -142,6 +143,10 @@ public class ElevatorSubsystem extends SubsystemBase{
     private LoggedNetworkNumber logIntakeTarget = new LoggedNetworkNumber("/Tuning/Intake/Angle/Intaking Target", 0.052);
     private LoggedNetworkNumber logIntakingTarget = new LoggedNetworkNumber("/Tuning/Intake/Wheels/Target", 5);
     //--------------------------------------------------//
+
+    public InstantCommand updatePIDs() {
+        return new InstantCommand(() -> configureMotors());
+    }
 
     public static ElevatorSubsystem getInstance() {
         if (instance == null) {
