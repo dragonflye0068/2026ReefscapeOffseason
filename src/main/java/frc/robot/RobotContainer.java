@@ -71,7 +71,8 @@ public class RobotContainer {
         );
         //unable to drive. pay attention to bezier curve because there's actually nothing in it.
 
-    m_Driver.a().onTrue(new InstantCommand(() -> elevatorSubsystem.updatePIDs()));
+    m_Driver.leftBumper().onTrue(new InstantCommand(() -> elevatorSubsystem.updatePIDs()));
+    m_Driver.leftTrigger().onTrue(new InstantCommand(() -> elevatorSubsystem.setStateTestCommand(5)));
   }
 
   /**

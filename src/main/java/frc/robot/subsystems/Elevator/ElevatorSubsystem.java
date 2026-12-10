@@ -24,6 +24,7 @@ public class ElevatorSubsystem extends SubsystemBase{
     //21-26 declare motors and things
 
     public enum ElevatorStates {
+        TESTING,
         ZEROING,
         STORE,
         L1,
@@ -35,16 +36,16 @@ public class ElevatorSubsystem extends SubsystemBase{
     }
     
     private static ElevatorSubsystem instance;
-    private double setpoint;
 
-    ElevatorStates currentState = ElevatorStates.STORE;
+    private double testRotationSetpoint;
 
+    ElevatorStates currentState = ElevatorStates.TESTING;
     private TalonFX leftMotor = new TalonFX(ElevatorConstants.ElevatorIDs.LEFT_MOTOR_ID, Constants.CAN_BUS_NAME);
     private TalonFX rightMotor = new TalonFX(ElevatorConstants.ElevatorIDs.RIGHT_MOTOR_ID, Constants.CAN_BUS_NAME);
 
     private TalonFXConfiguration motorConfig = new TalonFXConfiguration();
 
-    final DynamicMotionMagicVoltage m_request = new DynamicMotionMagicVoltage(0, 75, 160);
+    final DynamicMotionMagicVoltage m_request = new DynamicMotionMagicVoltage(0, 0, 0);
     private VoltageOut voltageRequest = new VoltageOut(0.0).withEnableFOC(true);
 
     public ElevatorSubsystem() {
@@ -63,7 +64,7 @@ public class ElevatorSubsystem extends SubsystemBase{
         motorConfig.CurrentLimits.StatorCurrentLimitEnable = true;
         motorConfig.CurrentLimits.StatorCurrentLimit = 80;
 
-        //Magic Motion
+        //Motion Magic
         var slot0Configs = motorConfig.Slot0;
         slot0Configs.kS = logMMKS.get();
         slot0Configs.kV = logMMKV.get();
@@ -90,19 +91,29 @@ public class ElevatorSubsystem extends SubsystemBase{
                 //set the setpoint, every time a setpoint is set the elevator changes?
                 //but how are we going to fit that with the constants?
                 //maybe set the setpoint to the stuff from the constants file
+                setSetpoint(ElevatorConstants.ElevatorPositions.L1_MOTOR_ROTATIONS);
                 break;
             case L2:
+                setSetpoint(ElevatorConstants.ElevatorPositions.L2_MOTOR_ROTATIONS);
                 break;
             case L3:
+                setSetpoint(ElevatorConstants.ElevatorPositions.L3_MOTOR_ROTATIONS);
                 break;
             case L4:
+                setSetpoint(ElevatorConstants.ElevatorPositions.L4_MOTOR_ROTATIONS);
                 break;
             case STORE:
+                setSetpoint(ElevatorConstants.ElevatorPositions.STORE);
                 break;
             case UP:
+                setSetpoint(ElevatorConstants.ElevatorPositions.HIGH_BARGE_ROTATIONS);
                 break;
             case ZEROING:
                 leftMotor.setControl(voltageRequest.withOutput(0.3));
+                if (isZeroingDone()) currentState = ElevatorStates.DOWN;
+                break;
+            case TESTING:
+                setSetpoint(testRotationSetpoint);
                 break;
             default:
                 break;
@@ -110,23 +121,27 @@ public class ElevatorSubsystem extends SubsystemBase{
         }
     }
 
+    public void setState(ElevatorStates state) {
+        this.currentState = state;
+    }
+
+    public boolean isZeroingDone() {
+        return leftMotor.getVelocity().getValueAsDouble() <= 0.1;
+    }
+
     public double getPosition() {
         return leftMotor.getPosition().getValueAsDouble();
     }
 
-    public double getSetpoint() {
-        return setpoint;
-    }
-
     private void setSetpoint(double position) {
-        leftMotor.setControl(m_request.withPosition(ElevatorConstants.ElevatorPositions.L1_MOTOR_ROTATIONS));
+        leftMotor.setControl(m_request.withPosition(position));
     }
 
     @Override
     public void periodic() {
-        //publish logs or something
+        applyState();
     }
-
+    
     //--------------------------------------------------//
     private LoggedNetworkNumber logMMVeloc = new LoggedNetworkNumber("/Tuning/Intake/Angle/Velocity", 30); //95
     private LoggedNetworkNumber logMMAccel = new LoggedNetworkNumber("/Tuning/Intake/Angle/Acceleration", 45); //120
@@ -143,9 +158,17 @@ public class ElevatorSubsystem extends SubsystemBase{
     private LoggedNetworkNumber logIntakeTarget = new LoggedNetworkNumber("/Tuning/Intake/Angle/Intaking Target", 0.052);
     private LoggedNetworkNumber logIntakingTarget = new LoggedNetworkNumber("/Tuning/Intake/Wheels/Target", 5);
     //--------------------------------------------------//
+    
+    public InstantCommand setStateCommand(ElevatorStates state) {
+        return new InstantCommand(() -> setState(state), this);
+    }
+
+    public InstantCommand setStateTestCommand(double testRotationSetpoint) {
+        return new InstantCommand(() -> {setState(currentState = ElevatorStates.TESTING); this.testRotationSetpoint = testRotationSetpoint;}, this);
+    }
 
     public InstantCommand updatePIDs() {
-        return new InstantCommand(() -> configureMotors());
+        return new InstantCommand(() -> {configureMotors(); m_request.withAcceleration(0).withVelocity(0).withJerk(0);});
     }
 
     public static ElevatorSubsystem getInstance() {
