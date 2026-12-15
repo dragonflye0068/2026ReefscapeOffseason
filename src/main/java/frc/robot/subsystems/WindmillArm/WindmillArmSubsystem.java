@@ -14,6 +14,7 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
+import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -34,6 +35,8 @@ public class WindmillArmSubsystem extends SubsystemBase{
     private CANcoderConfiguration ecfg = new CANcoderConfiguration();
 
     WindmillArmStates state = WindmillArmStates.TESTING;
+
+    private double position;
 
     final DynamicMotionMagicVoltage m_request = new DynamicMotionMagicVoltage(0, 0, 0);
 
@@ -63,16 +66,13 @@ public class WindmillArmSubsystem extends SubsystemBase{
         
         absoluteEncoder.getConfigurator().apply(ecfg);
 
-        cfg.MotionMagic.MotionMagicAcceleration = logMMAccel.get();
-        cfg.MotionMagic.MotionMagicCruiseVelocity = logMMVeloc.get();
-
         cfg.MotorOutput.NeutralMode = NeutralModeValue.Brake; //temp for when default neutral mode is coast
         cfg.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
         cfg.CurrentLimits.StatorCurrentLimitEnable = true;
         cfg.CurrentLimits.StatorCurrentLimit = 80;
 
         cfg.Feedback.FeedbackRemoteSensorID = absoluteEncoder.getDeviceID();
-        cfg.Feedback.FeedbackSensorSource = FeedbackSensorSourceValue.FusedCANcoder;
+        cfg.Feedback.FeedbackSensorSource = FeedbackSensorSourceValue.RemoteCANcoder;
         cfg.Feedback.SensorToMechanismRatio = 1.0;
         cfg.Feedback.RotorToSensorRatio = 12.8;
 
@@ -121,7 +121,33 @@ public class WindmillArmSubsystem extends SubsystemBase{
     }
 
     public void setSetpoint(double position) {
+        this.position = position;
         armMotor.setControl(m_request.withPosition(position).withVelocity(0).withAcceleration(0).withJerk(0));
+    }
+
+    //getter methods
+    public WindmillArmStates getState() {
+        return state;
+    }
+
+    public double getSetpoint() {
+        return position;
+    }
+
+    public double getPosition() {
+        return armMotor.getPosition().getValueAsDouble();
+    }
+
+    public double getVelocity() {
+        return armMotor.getVelocity().getValueAsDouble();
+    }
+
+    public double getSupplyCurrent() {
+        return armMotor.getSupplyCurrent().getValueAsDouble();
+    }
+
+    public utility getVoltages() {
+        return new utility(armMotor.getMotorVoltage().getValueAsDouble(), armFollower.getMotorVoltage().getValueAsDouble());
     }
 
     @Override
@@ -138,13 +164,12 @@ public class WindmillArmSubsystem extends SubsystemBase{
     }
 
     public InstantCommand updatePIDs() {
-        return new InstantCommand(() -> {configureMotors(); m_request.withAcceleration(0).withVelocity(0).withJerk(0);});
+        return new InstantCommand(() -> {configureMotors(); m_request.withAcceleration(logMMAccel.get()).withVelocity(logMMVeloc.get()).withJerk(0);});
     }
 
     //--------------------------------------------------//
     private LoggedNetworkNumber logMMVeloc = new LoggedNetworkNumber("/Tuning/Intake/Angle/Velocity", 30); //95
     private LoggedNetworkNumber logMMAccel = new LoggedNetworkNumber("/Tuning/Intake/Angle/Acceleration", 45); //120
-
 
     private LoggedNetworkNumber logMMKS = new LoggedNetworkNumber("/Tuning/Intake/Angle/kS", 0.275); // .145
     private LoggedNetworkNumber logMMKV = new LoggedNetworkNumber("/Tuning/Intake/Angle/kV", 0.0); // .2
@@ -153,10 +178,9 @@ public class WindmillArmSubsystem extends SubsystemBase{
     private LoggedNetworkNumber logMMKI = new LoggedNetworkNumber("/Tuning/Intake/Angle/kI", 0); // 0
     private LoggedNetworkNumber logMMKD = new LoggedNetworkNumber("/Tuning/Intake/Angle/kD", 3.5); // 0.1
     private LoggedNetworkNumber logMMKG = new LoggedNetworkNumber("/Tuning/Intake/Angle/kG", 0.0); // 0
-
-    private LoggedNetworkNumber logIntakeTarget = new LoggedNetworkNumber("/Tuning/Intake/Angle/Intaking Target", 0.052);
-    private LoggedNetworkNumber logIntakingTarget = new LoggedNetworkNumber("/Tuning/Intake/Wheels/Target", 5);
     //--------------------------------------------------//
+
+    public record utility(double firstValue, double secondValue) {}
 
     public static WindmillArmSubsystem getInstance() {
         if (instance == null) {
