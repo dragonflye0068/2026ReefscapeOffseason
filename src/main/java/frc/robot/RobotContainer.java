@@ -7,6 +7,9 @@ package frc.robot;
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Elevator.ElevatorSubsystem;
+import frc.robot.subsystems.Elevator.ElevatorSubsystem.ElevatorStates;
+import frc.robot.subsystems.WindmillArm.WindmillArmSubsystem;
+import frc.robot.subsystems.WindmillArm.WindmillArmSubsystem.WindmillArmStates;
 import frc.robot.subsystems.swerve.CommandSwerveDrivetrain;
 
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
@@ -29,6 +32,7 @@ public class RobotContainer {
   private final CommandSwerveDrivetrain m_Drivetrain = TunerConstants.createDrivetrain();
 
   private ElevatorSubsystem elevatorSubsystem = ElevatorSubsystem.getInstance();
+  private WindmillArmSubsystem windmillArmSubsystem = WindmillArmSubsystem.getInstance();
 
   // Replace with CommandPS4Controller or CommandJoystick if needed
   private final CommandXboxController m_Operator = new CommandXboxController(OperatorConstants.kOperatorControllerPort);
@@ -71,8 +75,16 @@ public class RobotContainer {
         );
         //unable to drive. pay attention to bezier curve because there's actually nothing in it.
 
-    m_Driver.leftBumper().onTrue(new InstantCommand(() -> elevatorSubsystem.updatePIDs()));
-    m_Driver.leftTrigger().onTrue(new InstantCommand(() -> elevatorSubsystem.setStateTestCommand(5)));
+    m_Driver.leftBumper()
+      .onTrue(elevatorSubsystem.updatePIDs());
+    // m_Driver.leftTrigger()
+    //   .onTrue(elevatorSubsystem.setStateTestCommand(5))
+    //   .onFalse(elevatorSubsystem.setStateCommand(ElevatorStates.STORE));
+    m_Driver.povDown().onTrue(elevatorSubsystem.setStateCommand(ElevatorStates.STORE));
+    m_Driver.povUp().onTrue(elevatorSubsystem.setStateCommand(ElevatorStates.TESTING));
+
+    m_Driver.povLeft().onTrue(windmillArmSubsystem.setStateCommand(WindmillArmStates.DOWN));
+    m_Driver.povRight().onTrue(windmillArmSubsystem.setStateCommand(WindmillArmStates.SCORING_POS));
   }
 
   /**

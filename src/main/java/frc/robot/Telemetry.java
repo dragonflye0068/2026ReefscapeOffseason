@@ -25,7 +25,14 @@ public class Telemetry {
     private static WindmillArmSubsystem logWindmillArmSubsystem = WindmillArmSubsystem.getInstance();
 
     public static void publishElevatorLogs() {
-
+        Logger.recordOutput("/Subsystem/Elevator/Name", logElevatorSubsystem.getName());
+        Logger.recordOutput("/Subsystem/Elevator/MotorPositionRotations", logElevatorSubsystem.getPosition());
+        Logger.recordOutput("/Subsystem/Elevator/MotorVelocityRadiansSecond", logElevatorSubsystem.getVelocity());
+        Logger.recordOutput("/Subsystem/Elevator/MotorSupplyCurrentAmps", logElevatorSubsystem.getSupplyCurrent());
+        Logger.recordOutput("/Subsystem/Elevator/MotorSetpoint", logElevatorSubsystem.getSetpoint());
+        Logger.recordOutput("/Subsystem/Elevator/LeaderVoltage", logWindmillArmSubsystem.getVoltages().firstValue());
+        Logger.recordOutput("/Subsystem/Elevator/FollowerVoltage", logWindmillArmSubsystem.getVoltages().secondValue());
+        Logger.recordOutput("/Subsystem/Elevator/State", logWindmillArmSubsystem.getState());
     }
 
     public static void publishEndEffectorLogs() {
@@ -44,6 +51,7 @@ public class Telemetry {
         Logger.recordOutput("/Subsystem/WindmillArm/MotorSetpoint", logWindmillArmSubsystem.getSetpoint());
         Logger.recordOutput("/Subsystem/WindmillArm/LeaderVoltage", logWindmillArmSubsystem.getVoltages().firstValue());
         Logger.recordOutput("/Subsystem/WindmillArm/FollowerVoltage", logWindmillArmSubsystem.getVoltages().secondValue());
+        Logger.recordOutput("/Subsystem/WindmillArm/State", logWindmillArmSubsystem.getState());
     }
 
 }

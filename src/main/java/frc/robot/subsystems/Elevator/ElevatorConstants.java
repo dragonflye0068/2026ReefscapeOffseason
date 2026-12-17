@@ -8,7 +8,7 @@ public class ElevatorConstants {
     }
 
     public static class ElevatorPositions {
-        public static final int L1_MOTOR_ROTATIONS = 0;
+        public static final int L1_MOTOR_ROTATIONS = 20;
         public static final int L2_MOTOR_ROTATIONS = 0;
         public static final int L3_MOTOR_ROTATIONS = 0;
         public static final int L4_MOTOR_ROTATIONS = 0;

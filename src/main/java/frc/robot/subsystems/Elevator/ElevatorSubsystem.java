@@ -45,6 +45,8 @@ public class ElevatorSubsystem extends SubsystemBase{
 
     private TalonFXConfiguration motorConfig = new TalonFXConfiguration();
 
+    private double setpoint;
+
     final DynamicMotionMagicVoltage m_request = new DynamicMotionMagicVoltage(0, 0, 0);
     private VoltageOut voltageRequest = new VoltageOut(0.0).withEnableFOC(true);
 
@@ -129,18 +131,41 @@ public class ElevatorSubsystem extends SubsystemBase{
         return leftMotor.getVelocity().getValueAsDouble() <= 0.1;
     }
 
+    private void setSetpoint(double position) {
+        this.setpoint = position;
+        leftMotor.setControl(m_request.withPosition(position));
+    }
+
     public double getPosition() {
         return leftMotor.getPosition().getValueAsDouble();
     }
 
-    private void setSetpoint(double position) {
-        leftMotor.setControl(m_request.withPosition(position));
+    public double getVelocity() {
+        return leftMotor.getVelocity().getValueAsDouble();
+    }
+
+    public double getSupplyCurrent() {
+        return leftMotor.getSupplyCurrent().getValueAsDouble();
+    }
+
+    public double getSetpoint() {
+        return setpoint;
+    }
+
+    public utility getVoltages() {
+        return new utility(leftMotor.getMotorVoltage().getValueAsDouble(), rightMotor.getMotorVoltage().getValueAsDouble());
+    }
+
+    public ElevatorStates getState() {
+        return currentState;
     }
 
     @Override
     public void periodic() {
         applyState();
     }
+
+    public record utility(double firstValue, double secondValue) {}
     
     //--------------------------------------------------//
     private LoggedNetworkNumber logMMVeloc = new LoggedNetworkNumber("/Tuning/Intake/Angle/Velocity", 30); //95
